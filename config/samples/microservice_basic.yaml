@@ -1,0 +1,24 @@
+apiVersion: platform.taskflow.dev/v1alpha1
+kind: Microservice
+metadata:
+  name: taskflow-backend
+  namespace: taskflow
+spec:
+  image: ghcr.io/sheraz-amjad/taskflow-backend:latest
+  port: 5000
+  replicas: 3
+  resources:
+    cpuRequest: "100m"
+    cpuLimit: "500m"
+    memoryRequest: "128Mi"
+    memoryLimit: "512Mi"
+  health:
+    path: /api/health
+    periodSeconds: 10
+  monitoring: true
+  autoscaling:
+    maxReplicas: 10
+    targetCPU: 70
+  ingress:
+    host: taskflow.example.com
+    tls: true

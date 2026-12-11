@@ -1,0 +1,16 @@
+# Go
+bin/
+vendor/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build
+manager
+*.test
+coverage.out

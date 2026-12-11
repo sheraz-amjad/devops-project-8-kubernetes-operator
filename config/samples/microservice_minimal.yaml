@@ -1,0 +1,9 @@
+apiVersion: platform.taskflow.dev/v1alpha1
+kind: Microservice
+metadata:
+  name: simple-api
+  namespace: default
+spec:
+  image: nginx:latest
+  port: 80
+  replicas: 2
