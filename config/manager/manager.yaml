@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: microservice-operator
+  namespace: microservice-operator-system
+  labels:
+    app: microservice-operator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: microservice-operator
+  template:
+    metadata:
+      labels:
+        app: microservice-operator
+    spec:
+      serviceAccountName: microservice-operator
+      containers:
+        - name: manager
+          image: ghcr.io/sheraz-amjad/microservice-operator:latest
+          args:
+            - --health-probe-bind-address=:8081
+            - --metrics-bind-address=:8080
+          ports:
+            - containerPort: 8080
+              name: metrics
+            - containerPort: 8081
+              name: health
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8081
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8081
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
