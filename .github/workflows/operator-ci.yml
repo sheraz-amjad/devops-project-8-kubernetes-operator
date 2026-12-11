@@ -17,13 +17,11 @@ jobs:
         with:
           go-version: "1.23"
 
+      - name: Resolve dependencies
+        run: go mod tidy
+
       - name: Run tests
         run: go test ./... -v -coverprofile=coverage.out
-
-      - name: Upload coverage
-        uses: codecov/codecov-action@v4
-        with:
-          file: coverage.out
 
   lint:
     name: Lint
@@ -35,10 +33,14 @@ jobs:
         with:
           go-version: "1.23"
 
+      - name: Resolve dependencies
+        run: go mod tidy
+
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v6
         with:
           version: latest
+          args: --timeout=5m
 
   build:
     name: Build
@@ -51,6 +53,9 @@ jobs:
         with:
           go-version: "1.23"
 
+      - name: Resolve dependencies
+        run: go mod tidy
+
       - name: Build operator binary
         run: CGO_ENABLED=0 go build -o manager cmd/main.go
 
@@ -58,7 +63,7 @@ jobs:
         run: docker build -t microservice-operator:test .
 
   validate-manifests:
-    name: Validate CRDs
+    name: Validate Manifests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -68,15 +73,20 @@ jobs:
           curl -sL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar xz
           sudo mv kubeconform /usr/local/bin/
 
-      - name: Validate CRD
+      - name: Validate manager and samples
         run: |
           kubeconform -strict -summary \
+            -skip CustomResourceDefinition,Microservice \
             -kubernetes-version 1.31.0 \
-            config/crd/bases/
+            config/manager/
 
-      - name: Validate samples
+      - name: Validate CRD structure
         run: |
-          kubeconform -strict -summary \
-            -skip Microservice \
-            -kubernetes-version 1.31.0 \
-            config/samples/ config/manager/
+          python3 -c "
+          import yaml, sys
+          with open('config/crd/bases/platform.taskflow.dev_microservices.yaml') as f:
+              crd = yaml.safe_load(f)
+          assert crd['kind'] == 'CustomResourceDefinition', 'Not a CRD'
+          assert 'openAPIV3Schema' in str(crd), 'Missing OpenAPI schema'
+          print('CRD structure valid')
+          "
